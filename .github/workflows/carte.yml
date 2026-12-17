@@ -1,0 +1,74 @@
+name: Fabriquer la carte hors-ligne
+
+on:
+  workflow_dispatch:
+    inputs:
+      bbox:
+        description: "Zone : ouest,sud,est,nord"
+        default: "3.70,47.20,4.10,47.50"
+      maxzoom:
+        description: "Niveau de détail maximal"
+        default: "15"
+      nom:
+        description: "Nom du fichier (sans extension)"
+        default: "morvan-test"
+
+permissions:
+  contents: write
+
+jobs:
+  carte:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Télécharger l'outil pmtiles (version officielle)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          mkdir -p outil
+          gh release download --repo protomaps/go-pmtiles --pattern '*Linux_x86_64*' --dir outil
+          cd outil
+          for f in *.tar.gz; do tar xzf "$f"; done
+          for f in *.zip; do unzip -o "$f"; done
+          cd ..
+          PM=$(find outil -type f -name pmtiles | head -1)
+          test -n "$PM"
+          chmod +x "$PM"
+          "$PM" version || true
+
+      - name: Découper la zone dans une construction récente
+        env:
+          BBOX: ${{ inputs.bbox }}
+          MAXZOOM: ${{ inputs.maxzoom }}
+          NOM: ${{ inputs.nom }}
+        run: |
+          PM=$(find outil -type f -name pmtiles | head -1)
+          BUILD=""
+          for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13; do
+            D=$(date -u -d "-$i day" +%Y%m%d)
+            if "$PM" show "https://build.protomaps.com/$D.pmtiles" > /dev/null 2>&1; then
+              BUILD="$D"
+              break
+            fi
+          done
+          if [ -z "$BUILD" ]; then
+            echo "Aucune construction récente trouvée sur build.protomaps.com"
+            exit 1
+          fi
+          echo "Construction utilisée : $BUILD"
+          mkdir -p cartes
+          "$PM" extract "https://build.protomaps.com/$BUILD.pmtiles" "cartes/$NOM.pmtiles" --bbox="$BBOX" --maxzoom="$MAXZOOM"
+          ls -l cartes
+
+      - name: Enregistrer le fichier dans le dépôt
+        env:
+          NOM: ${{ inputs.nom }}
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add cartes
+          git commit -m "Carte hors-ligne $NOM" || echo "Rien de nouveau à enregistrer"
+          git push
