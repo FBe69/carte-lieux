@@ -40,6 +40,7 @@ progress{width:100%}
 <div class="bar">
   <button class="b" id="bTh">☰ Thèmes</button>
   <button class="b" id="bLoc">📍 Me localiser</button>
+  <button class="b" id="bTout">🔎 Tout voir</button>
 </div>
 <div id="panneau">
   <h3>Thèmes</h3>
@@ -191,9 +192,12 @@ function rafraichir(ajuste){
   });
   const s=map.getSource&&map.getSource('traces');
   if(s)s.setData({type:'FeatureCollection',features:feats});
-  if(ajuste&&pts.length){
-    const b=new maplibregl.LngLatBounds(pts[0],pts[0]);pts.forEach(p=>b.extend(p));
-    map.fitBounds(b,{padding:60,maxZoom:13,duration:600});
+  const cadrerTout=()=>{const b=new maplibregl.LngLatBounds(pts[0],pts[0]);pts.forEach(p=>b.extend(p));map.fitBounds(b,{padding:60,maxZoom:13,duration:600})};
+  if(ajuste==='tout'){if(pts.length)cadrerTout();else toast('Aucun lieu à afficher')}
+  else if(ajuste){
+    const th=Object.values(themes).find(t=>t.actif&&t.data.vue&&typeof t.data.vue.lat==='number'&&typeof t.data.vue.lng==='number');
+    if(th)map.jumpTo({center:[th.data.vue.lng,th.data.vue.lat],zoom:th.data.vue.zoom||10});
+    else if(pts.length)cadrerTout();
   }
 }
 function ouvrirFiche(l,c){
@@ -244,6 +248,7 @@ async function telecharger(){
 /* ===== Démarrage ===== */
 $('bTh').onclick=()=>{const p=$('panneau');p.style.display=p.style.display==='block'?'none':'block'};
 $('bLoc').onclick=localiser;
+$('bTout').onclick=()=>rafraichir('tout');
 $('bFic').onclick=()=>$('inFic').click();
 $('inFic').onchange=e=>{ajouterFichiers([...e.target.files]);e.target.value=''};
 $('bDl').onclick=telecharger;
