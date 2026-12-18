@@ -27,7 +27,7 @@ html,body{margin:0;height:100%;font-family:system-ui,Arial,sans-serif}
 #fiche .act{display:flex;gap:8px;margin:8px 0 2px;flex-wrap:wrap}
 #fiche a.b{text-decoration:none;color:#000}
 .pin{display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0008;box-sizing:border-box;cursor:pointer}
-.pin{position:relative;color:#fff}
+.pin{color:#fff}
 .pin.vu{border-color:#1f9d55}
 .pin .v{position:absolute;left:-6px;top:-6px;width:17px;height:17px;border-radius:50%;background:#1f9d55;color:#fff;border:2px solid #fff;font-size:11px;font-weight:700;line-height:13px;text-align:center;box-sizing:border-box;box-shadow:0 1px 3px #0008;font-family:sans-serif}
 .moi{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e855,0 1px 4px #0008}
@@ -54,6 +54,7 @@ progress{width:100%}
   <div style="margin:6px 0"><button class="b" id="bDl">📥 Télécharger la carte sur ce téléphone</button></div>
   <progress id="prog" value="0" max="1" style="display:none"></progress>
   <div class="mini">Une fois la carte téléchargée, elle fonctionne sans réseau.</div>
+  <div class="mini" style="margin-top:10px;opacity:.7">Version 2026-12-18</div>
 </div>
 <div id="fiche"></div>
 <div id="toast"></div>
@@ -261,7 +262,7 @@ $('bDl').onclick=telecharger;
   try{await chargerThemesStockes()}catch(e){}
   rafraichirListe();
   map.on('load',()=>rafraichir(true));
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 })();
 window.__app={get map(){return map},themes,ajouterFichiers,telecharger};
 </script>
