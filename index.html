@@ -54,7 +54,7 @@ progress{width:100%}
   <div style="margin:6px 0"><button class="b" id="bDl">📥 Télécharger la carte sur ce téléphone</button></div>
   <progress id="prog" value="0" max="1" style="display:none"></progress>
   <div class="mini">Une fois la carte téléchargée, elle fonctionne sans réseau.</div>
-  <div class="mini" style="margin-top:10px;opacity:.7">Version 2026-12-18 c · fond France</div>
+  <div class="mini" style="margin-top:10px;opacity:.7">Version 2026-12-23 · Mon itinéraire</div>
 </div>
 <div id="fiche"></div>
 <div id="toast"></div>
@@ -80,7 +80,7 @@ const GROUPES=[
  {id:'ville',c:'#c0392b',cats:[['village','Village de caractère','🏘️'],['centre_hist','Centre historique','🏛️'],['marche','Place du marché','🧺']]},
  {id:'nat',c:'#2e8b57',cats:[['cascade','Cascade','💧'],['point_vue','Point de vue','🔭'],['lac','Lac','🛶'],['canyon','Canyon','🏞️'],['grotte','Grotte','🕳️'],['foret','Forêt','🌲'],['littoral','Littoral','🏖️'],['sommet','Sommet','🏔️']]},
  {id:'cult',c:'#2c6fbb',cats:[['musee','Musée','🖼️'],['archeo','Site archéologique','🏺'],['jardin','Jardin','🌷']]},
- {id:'itin',c:'#e67e22',cats:[['route_tour','Route touristique','🛣️','#98b857'],['rando','Randonnée','🥾'],['velo','Voie verte ou vélo','🚲']]},
+ {id:'itin',c:'#e67e22',cats:[['mon_itin','Mon itinéraire','🏁','#d6008f'],['route_tour','Route touristique','🛣️','#98b857'],['rando','Randonnée','🥾'],['velo','Voie verte ou vélo','🚲']]},
  {id:'loisir',c:'#c79a10',cats:[['parc','Parc d\'attractions','🎡'],['resto','Restaurant','🍽️']]},
  {id:'prat',c:'#607d8b',cats:[['parking_couvert','Parking couvert','🚘'],['parking_gratuit','Parking gratuit','🆓'],['depart_rando','Départ de randonnée','🚶']]},
  {id:'heb',c:'#138d75',cats:[['hebergement','Hébergement','🛏️']]},
@@ -173,7 +173,7 @@ async function lancerCarte(){
   map.on('load',()=>{
     map.addSource('traces',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'traces-bord',type:'line',source:'traces',paint:{'line-color':'#fff','line-width':7,'line-opacity':.9},layout:{'line-cap':'round','line-join':'round'}});
-    map.addLayer({id:'traces',type:'line',source:'traces',paint:{'line-color':'#a000a2','line-width':4},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'traces',type:'line',source:'traces',paint:{'line-color':['coalesce',['get','c'],'#a000a2'],'line-width':4},layout:{'line-cap':'round','line-join':'round'}});
     window.__carteChargee=true;
     rafraichir();
   });
@@ -216,7 +216,9 @@ function rafraichir(ajuste,prefere){
   Object.values(themes).filter(t=>t.actif).forEach(t=>{
     t.data.lieux.forEach(l=>{
       if(typeof l.lat!=='number'||typeof l.lng!=='number')return;
-      const c=CAT[l.cat]||CAT.autre;
+      const c0=CAT[l.cat]||CAT.autre;
+      const cc=t.data.couleurs&&t.data.couleurs[c0.k];
+      const c=(typeof cc==='string'&&/^#[0-9a-f]{6}$/i.test(cc))?Object.assign({},c0,{c:cc}):c0;
       const et=Math.max(1,Math.min(4,l.etoiles|0||1));
       const taille=22+et*4;
       const el=document.createElement('div');
@@ -226,7 +228,7 @@ function rafraichir(ajuste,prefere){
       el.addEventListener('click',ev=>{ev.stopPropagation();ouvrirFiche(l,c)});
       marqueurs.push(new maplibregl.Marker({element:el}).setLngLat([l.lng,l.lat]).addTo(map));
       pts.push([l.lng,l.lat]);
-      if(l.trace&&l.trace.length>1)feats.push({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:l.trace.map(p=>[p[1],p[0]])}});
+      if(l.trace&&l.trace.length>1)feats.push({type:'Feature',properties:{c:c.c,type:c.k},geometry:{type:'LineString',coordinates:l.trace.map(p=>[p[1],p[0]])}});
     });
   });
   const s=map.getSource&&map.getSource('traces');
